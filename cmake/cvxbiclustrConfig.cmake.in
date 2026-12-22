@@ -1,0 +1,13 @@
+@PACKAGE_INIT@
+
+# Usage from a downstream CMake project:
+#   find_package(cvxbiclustr CONFIG REQUIRED)
+#   target_link_libraries(my_app PRIVATE cvxbiclustr::core)
+
+include(CMakeFindDependencyMacro)
+if(@CVXBICLUSTR_HAVE_OPENMP@)
+  find_dependency(OpenMP COMPONENTS CXX)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/cvxbiclustrTargets.cmake")
+check_required_components(cvxbiclustr)

@@ -1,0 +1,50 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.12"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "cvxbiclustr"
+version = "0.4.0"
+description = "Fast convex biclustering with problem compression (COBRAC): a C++/OpenMP solver with a NumPy/SciPy interface"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "Haidong Yi" }, { name = "Le Huang" }]
+keywords = ["biclustering", "co-clustering", "convex optimization", "clustering", "FASTA"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = ["numpy>=1.21", "scipy>=1.7", "pandas>=1.3"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.5"]
+test = ["pytest>=7", "matplotlib>=3.5"]
+
+[project.scripts]
+cvxbiclustr = "cvxbiclustr.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/haidyi/cvxbiclustr"
+Paper = "https://doi.org/10.1093/bioinformatics/btab248"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+build-dir = "build/{wheel_tag}"
+wheel.packages = ["src/cvxbiclustr"]
+# Only the data sets bundled with the package (see CMakeLists.txt) are needed in the sdist.
+sdist.exclude = [
+  "docker", "script", "assets", "tools", "build",
+  "data/checker.csv", "data/checker_noisy.csv", "data/potential2.csv", "data/tcga_breast.csv",
+]
+
+[tool.scikit-build.cmake.define]
+CVXBICLUSTR_BUILD_PYTHON = "ON"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

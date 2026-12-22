@@ -1,0 +1,9 @@
+.git
+build
+_skbuild
+dist
+**/__pycache__
+**/*.egg-info
+**/.ipynb_checkpoints
+docs/images
+assets

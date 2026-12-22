@@ -1,0 +1,19 @@
+# build artifacts
+build/
+_skbuild/
+dist/
+*.egg-info/
+*.so
+*.dylib
+*.pyd
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
