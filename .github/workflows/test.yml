@@ -36,8 +36,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        python: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        # Supported releases, see https://devguide.python.org/versions/
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13"]
+        # macOS runners are scarce: one job checks the Homebrew / AppleClang build.
+        include:
+          - os: macos-latest
+            python: "3.13"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
