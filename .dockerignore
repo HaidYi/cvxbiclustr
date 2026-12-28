@@ -1,4 +1,6 @@
 .git
+.github
+.venv
 build
 _skbuild
 dist
