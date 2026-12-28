@@ -24,8 +24,9 @@ def test_limits(checkerboard):
     # Complete graphs: kNN graphs of well-separated groups are disconnected, and rows in
     # different components can never fuse.
     complete = lambda n: np.ones((n, n)) - np.eye(n)  # noqa: E731
-    path = cb.bicluster(X, [0.0, 1e4], row_weights=complete(X.shape[0]), col_weights=complete(X.shape[1]),
-                        tol=1e-6, max_iter=10000)
+    path = cb.bicluster(
+        X, [0.0, 1e4], row_weights=complete(X.shape[0]), col_weights=complete(X.shape[1]), tol=1e-6, max_iter=10000
+    )
     np.testing.assert_allclose(path[0].U, X, atol=1e-12)
     assert path[0].n_row_clusters == X.shape[0] and path[0].n_col_clusters == X.shape[1]
     assert path[1].n_row_clusters == 1 and path[1].n_col_clusters == 1

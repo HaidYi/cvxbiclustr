@@ -24,7 +24,7 @@ done
 
 # w/o compression
 gamma_list=("1" "10" "100" "1000" "5000" "10000")
-  
+
 for i in $(seq 1 $nrun)
 do
   echo "non-compressed: $i"

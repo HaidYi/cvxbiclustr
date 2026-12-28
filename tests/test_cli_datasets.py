@@ -33,8 +33,20 @@ def test_cli_with_graph_files(tmp_path):
     Wc = cb.gaussian_knn_weights(frame.to_numpy().T, 2)
     mmwrite(str(tmp_path / "cols.mtx"), Wc)
     out = tmp_path / "out.json"
-    main(["--data", str(cb.datasets.dataset_path("president")), "--gamma", "10,100", "--cgfile",
-          str(tmp_path / "cols.mtx"), "--output", str(out), "--verbose", "0"])
+    main(
+        [
+            "--data",
+            str(cb.datasets.dataset_path("president")),
+            "--gamma",
+            "10,100",
+            "--cgfile",
+            str(tmp_path / "cols.mtx"),
+            "--output",
+            str(out),
+            "--verbose",
+            "0",
+        ]
+    )
     result = json.loads(out.read_text())
     # Only a column graph: rows are never fused (one root child per row).
     assert len(result["rowJSON"]["children"]) == frame.shape[0]

@@ -1,13 +1,11 @@
 """Tests of BiclusterPath post-processing: trees, linkage matrices and the legacy JSON."""
 
-import copy
 import json
 
 import numpy as np
 import pytest
-from scipy.cluster import hierarchy
-
 from legacy_postprocessing import create_tree
+from scipy.cluster import hierarchy
 
 
 def _legacy_data(path):
@@ -56,7 +54,8 @@ def test_linkage_matrices(president_path, height):
         # Cutting the tree between the levels reproduces every level's clustering.
         heights = np.arange(1, len(president_path) + 1) if height == "rank" else president_path.gammas
         for k, labels in enumerate(memberships):
-            upper = heights[k + 1] if k + 1 < len(heights) else Z[-1, 2] + 1
+            # Above the last level only the root is left, if the path ended before merging everything.
+            upper = heights[k + 1] if k + 1 < len(heights) else max(heights[k], Z[-1, 2])
             cut = hierarchy.fcluster(Z, t=0.5 * (heights[k] + upper), criterion="distance")
             assert len(np.unique(cut)) == len(np.unique(labels))
             assert np.all([len(np.unique(cut[labels == c])) == 1 for c in np.unique(labels)])

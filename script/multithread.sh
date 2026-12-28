@@ -8,12 +8,12 @@ nrun=5
 
 # run with different threads
 nthread_list=("1" "4" "8" "16")
-  
+
 
 for nthread in ${nthread_list[@]}
 do
   echo "nthread: $nthread"
-  
+
   for i in $(seq 1 $nrun)
   do
       echo "nrun: $i"

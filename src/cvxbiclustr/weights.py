@@ -84,9 +84,7 @@ def gaussian_knn_weights(X, k: int, phi: float = 0.01) -> sp.csr_matrix:
         cols.append(block_cols)
         vals.append(w[block_rows - start, block_cols])
 
-    W = sp.csr_matrix(
-        (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)
-    )
+    W = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n))
     W = ((W + W.T) / 2.0).tocsr()
     W.eliminate_zeros()
     W.sort_indices()

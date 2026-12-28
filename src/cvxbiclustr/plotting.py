@@ -27,9 +27,7 @@ try:
     import matplotlib.pyplot as plt
     from matplotlib import colors as mcolors
 except ImportError as err:  # pragma: no cover
-    raise ImportError(
-        "cvxbiclustr.plotting requires matplotlib: pip install 'cvxbiclustr[plot]'"
-    ) from err
+    raise ImportError("cvxbiclustr.plotting requires matplotlib: pip install 'cvxbiclustr[plot]'") from err
 
 from scipy.cluster import hierarchy
 
@@ -57,15 +55,38 @@ SERIES = ("#2a78d6", "#eb6834")
 
 # Sequential: one hue (blue), light -> dark.
 _SEQUENTIAL = [
-    "#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5",
-    "#2a78d6", "#256abf", "#1c5cab", "#184f95", "#104281", "#0d366b",
+    "#cde2fb",
+    "#b7d3f6",
+    "#9ec5f4",
+    "#86b6ef",
+    "#6da7ec",
+    "#5598e7",
+    "#3987e5",
+    "#2a78d6",
+    "#256abf",
+    "#1c5cab",
+    "#184f95",
+    "#104281",
+    "#0d366b",
 ]
 # Diverging: blue <-> neutral gray <-> red; the red arm matches the blue arm's OKLab
 # lightness step for step (0.34 ... 0.91), so both arms are monotone and symmetric.
 _DIVERGING = [
-    "#0d366b", "#184f95", "#256abf", "#3987e5", "#6da7ec", "#9ec5f4", "#cde2fb",
+    "#0d366b",
+    "#184f95",
+    "#256abf",
+    "#3987e5",
+    "#6da7ec",
+    "#9ec5f4",
+    "#cde2fb",
     "#f0efec",
-    "#fed4d0", "#f7aba4", "#ed7f78", "#e14c4a", "#ba3334", "#902123", "#671215",
+    "#fed4d0",
+    "#f7aba4",
+    "#ed7f78",
+    "#e14c4a",
+    "#ba3334",
+    "#902123",
+    "#671215",
 ]
 
 _AUTO_LABEL_LIMIT = 60  # show row/column names automatically up to this many
@@ -255,8 +276,18 @@ def clustermap(
 
     fig = plt.figure(figsize=figsize, facecolor=SURFACE)
     top = 1.0 - 0.45 / figsize[1]  # leave ~0.45 inch for the title
-    grid = fig.add_gridspec(2, 2, width_ratios=[0.18, 1.0], height_ratios=[0.18, 1.0], wspace=0.01, hspace=0.01,
-                            left=0.02, right=0.98 if not rnames else 0.86, top=top, bottom=0.04 if not cnames else 0.12)
+    grid = fig.add_gridspec(
+        2,
+        2,
+        width_ratios=[0.18, 1.0],
+        height_ratios=[0.18, 1.0],
+        wspace=0.01,
+        hspace=0.01,
+        left=0.02,
+        right=0.98 if not rnames else 0.86,
+        top=top,
+        bottom=0.04 if not cnames else 0.12,
+    )
     ax_heat = fig.add_subplot(grid[1, 1])
     ax_rows = fig.add_subplot(grid[1, 0], sharey=ax_heat)
     ax_cols = fig.add_subplot(grid[0, 1], sharex=ax_heat)
@@ -265,8 +296,13 @@ def clustermap(
 
     # Heatmap in dendrogram coordinates (scipy places leaf k at 10 k + 5).
     image = ax_heat.imshow(
-        shown, cmap=cmap, norm=norm, aspect="auto", interpolation="nearest",
-        origin="lower", extent=(0, 10 * n_cols, 0, 10 * n_rows),
+        shown,
+        cmap=cmap,
+        norm=norm,
+        aspect="auto",
+        interpolation="nearest",
+        origin="lower",
+        extent=(0, 10 * n_cols, 0, 10 * n_rows),
     )
     if cluster_gaps:
         for pos in _boundaries(lvl.row_labels[row_order]):
@@ -292,13 +328,15 @@ def clustermap(
     font = 7 if max(n_rows, n_cols) > 30 else 8
     if rnames:
         ax_heat.yaxis.tick_right()
-        ax_heat.set_yticks(10 * np.arange(n_rows) + 5, [rnames[i] for i in row_order], fontsize=font,
-                           color=INK_SECONDARY)
+        ax_heat.set_yticks(
+            10 * np.arange(n_rows) + 5, [rnames[i] for i in row_order], fontsize=font, color=INK_SECONDARY
+        )
     else:
         ax_heat.set_yticks([])
     if cnames:
-        ax_heat.set_xticks(10 * np.arange(n_cols) + 5, [cnames[j] for j in col_order], fontsize=font,
-                           color=INK_SECONDARY, rotation=90)
+        ax_heat.set_xticks(
+            10 * np.arange(n_cols) + 5, [cnames[j] for j in col_order], fontsize=font, color=INK_SECONDARY, rotation=90
+        )
     else:
         ax_heat.set_xticks([])
     ax_heat.tick_params(length=0, pad=2)
@@ -311,8 +349,11 @@ def clustermap(
     cbar.ax.set_title("estimate" if matrix == "estimate" else "data", fontsize=8, color=INK_SECONDARY, pad=3)
 
     if title is None:
-        title = (f"γ = {lvl.gamma:g}  ·  {lvl.n_row_clusters} row × {lvl.n_col_clusters} column clusters"
-                 if matrix == "estimate" else f"data, ordered by the path  ·  γ = {lvl.gamma:g} clusters marked")
+        title = (
+            f"γ = {lvl.gamma:g}  ·  {lvl.n_row_clusters} row × {lvl.n_col_clusters} column clusters"
+            if matrix == "estimate"
+            else f"data, ordered by the path  ·  γ = {lvl.gamma:g} clusters marked"
+        )
     fig.suptitle(title, fontsize=11, color=INK, x=0.02, y=1.0 - 0.12 / figsize[1], ha="left", va="top")
     return ClusterMap(fig, ax_heat, ax_rows, ax_cols, ax_cbar, row_order, col_order)
 
@@ -356,8 +397,7 @@ def dendrogram(
     ticks, tick_labels = _gamma_tick_labels(path, height, has_root)
     if height == "rank":
         (ax.set_yticks if vertical else ax.set_xticks)(ticks, tick_labels)
-    (ax.set_ylabel if vertical else ax.set_xlabel)("γ" if height == "gamma" else "γ (merge level)",
-                                                   color=INK_SECONDARY)
+    (ax.set_ylabel if vertical else ax.set_xlabel)("γ" if height == "gamma" else "γ (merge level)", color=INK_SECONDARY)
     if level is not None:
         index, _ = _level(path, level)
         cut = _cut_height(path, index, height)
@@ -407,15 +447,19 @@ def path_heatmaps(
     nrows = -(-len(panels) // ncols)
     aspect = n_rows / n_cols
     fig, axes = plt.subplots(
-        nrows, ncols, figsize=(panel_size * ncols + 0.8, panel_size * aspect * nrows + 0.6 * nrows),
-        squeeze=False, facecolor=SURFACE,
+        nrows,
+        ncols,
+        figsize=(panel_size * ncols + 0.8, panel_size * aspect * nrows + 0.6 * nrows),
+        squeeze=False,
+        facecolor=SURFACE,
     )
     image = None
     for ax in axes.flat:
         ax.set_axis_off()
     for ax, (label, values, lvl) in zip(axes.flat, panels):
-        image = ax.imshow(values[np.ix_(row_order, col_order)], cmap=cmap, norm=norm, aspect="auto",
-                          interpolation="nearest")
+        image = ax.imshow(
+            values[np.ix_(row_order, col_order)], cmap=cmap, norm=norm, aspect="auto", interpolation="nearest"
+        )
         ax.set_axis_on()
         _strip(ax)
         ax.set_title(label, fontsize=9, color=INK, loc="left", pad=12)
@@ -456,8 +500,9 @@ def animate_path(
         figsize = (6.4, float(np.clip(6.4 * n_rows / n_cols, 3.0, 8.0)))
     fig, ax = plt.subplots(figsize=figsize, facecolor=SURFACE)
     _strip(ax)
-    image = ax.imshow(frames[0][1][np.ix_(row_order, col_order)], cmap=cmap, norm=norm, aspect="auto",
-                      interpolation="nearest")
+    image = ax.imshow(
+        frames[0][1][np.ix_(row_order, col_order)], cmap=cmap, norm=norm, aspect="auto", interpolation="nearest"
+    )
     cbar = fig.colorbar(image, ax=ax, shrink=0.8, pad=0.02)
     cbar.outline.set_visible(False)
     cbar.ax.tick_params(labelsize=7, colors=INK_SECONDARY, length=2)
@@ -490,8 +535,17 @@ def cluster_counts(path: BiclusterPath, *, ax=None, log_x: Optional[bool] = None
     for label, counts, color in series:
         # The two lines usually converge (to one cluster each), so they are identified by the
         # legend rather than by end-of-line labels that would collide.
-        ax.plot(gammas, counts, color=color, linewidth=2, marker="o", markersize=6,
-                markeredgecolor=SURFACE, markeredgewidth=1.5, label=label)
+        ax.plot(
+            gammas,
+            counts,
+            color=color,
+            linewidth=2,
+            marker="o",
+            markersize=6,
+            markeredgecolor=SURFACE,
+            markeredgewidth=1.5,
+            label=label,
+        )
     if log_x:
         ax.set_xscale("log")
     ax.set_xlabel("γ", color=INK_SECONDARY)

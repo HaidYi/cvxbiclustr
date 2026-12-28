@@ -74,12 +74,10 @@ CASES = [
     # Multi-threaded run of the new code against the single-threaded reference: results must
     # not depend on the number of threads. (The legacy code itself is not thread-invariant:
     # it let OpenBLAS split long dot products over its threads.)
-    Case("lung500-4threads", "lung500.csv", [1, 10, 100, 1000], 3, 5, 1e-4, 10000, nthreads=4,
-         checks=("solver",)),
+    Case("lung500-4threads", "lung500.csv", [1, 10, 100, 1000], 3, 5, 1e-4, 10000, nthreads=4, checks=("solver",)),
     # Projected gradient: a single gamma (cvxclustr 0.3 ignored the multiplicities of the
     # compressed problem in PGD, which cvxbiclustr fixes, so only the first level matches).
-    Case("president-pgd", "president.csv", [10], 4, 2, 1e-4, 2000, solver="pgd", lr=1e-3,
-         checks=("solver",)),
+    Case("president-pgd", "president.csv", [10], 4, 2, 1e-4, 2000, solver="pgd", lr=1e-3, checks=("solver",)),
 ]
 
 
@@ -156,8 +154,8 @@ def check_weights(legacy, case: Case, report: Report) -> None:
     col_new = cb.gaussian_knn_weights(data.T, case.col_knn)
     for what, ref, new in (("row", row_ref, row_new), ("col", col_ref, col_new)):
         ref.sort_indices()
-        same_pattern = ref.nnz == new.nnz and np.array_equal(ref.indptr, new.indptr) and np.array_equal(
-            ref.indices, new.indices
+        same_pattern = (
+            ref.nnz == new.nnz and np.array_equal(ref.indptr, new.indptr) and np.array_equal(ref.indices, new.indices)
         )
         max_diff = float(np.max(np.abs(ref.data - new.data))) if same_pattern else float("nan")
         identical = same_pattern and np.array_equal(ref.data, new.data)
@@ -183,10 +181,26 @@ def check_solver(legacy_dir: Path, legacy, case: Case, report: Report, exact: bo
     solution = workdir / "soln.txt"
     cmd = [
         str(legacy_dir / "exact" / "cvxclustr_path"),
-        "-C", str(col_file), "-R", str(row_file),
-        "-g", ",".join(str(float(g)) for g in sorted(case.gammas)),
-        "-m", str(case.max_iter), "-p", str(case.legacy_nthreads), "-t", str(case.tol),
-        "-s", case.solver, "-l", str(case.lr), "-v", "-o", str(solution), str(data_file),
+        "-C",
+        str(col_file),
+        "-R",
+        str(row_file),
+        "-g",
+        ",".join(str(float(g)) for g in sorted(case.gammas)),
+        "-m",
+        str(case.max_iter),
+        "-p",
+        str(case.legacy_nthreads),
+        "-t",
+        str(case.tol),
+        "-s",
+        case.solver,
+        "-l",
+        str(case.lr),
+        "-v",
+        "-o",
+        str(solution),
+        str(data_file),
     ]
     start = time.perf_counter()
     out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
@@ -199,8 +213,15 @@ def check_solver(legacy_dir: Path, legacy, case: Case, report: Report, exact: bo
     W_rows, W_cols = mmread(str(row_file)), mmread(str(col_file))
     start = time.perf_counter()
     path = cb.bicluster(
-        X, case.gammas, row_weights=W_rows, col_weights=W_cols, solver=case.solver,
-        max_iter=case.max_iter, tol=case.tol, step_size=case.lr, n_threads=case.nthreads,
+        X,
+        case.gammas,
+        row_weights=W_rows,
+        col_weights=W_cols,
+        solver=case.solver,
+        max_iter=case.max_iter,
+        tol=case.tol,
+        step_size=case.lr,
+        n_threads=case.nthreads,
     )
     new_time = time.perf_counter() - start
 
@@ -211,17 +232,29 @@ def check_solver(legacy_dir: Path, legacy, case: Case, report: Report, exact: bo
     full = expand(legacy_levels, *X.shape)
     for k, (ref, lvl, (U_ref, rows_ref, cols_ref)) in enumerate(zip(legacy_levels, path, full)):
         same_shape = ref["u"].shape == lvl.U_compressed.shape
-        same_clusters = (same_shape and np.array_equal(ref["row"], lvl.row_membership)
-                         and np.array_equal(ref["col"], lvl.col_membership))
+        same_clusters = (
+            same_shape
+            and np.array_equal(ref["row"], lvl.row_membership)
+            and np.array_equal(ref["col"], lvl.col_membership)
+        )
         identical = same_shape and np.array_equal(ref["u"], lvl.U_compressed)
         rel_diff = float(np.max(np.abs(U_ref - lvl.U))) / scale
-        ari = (round(adjusted_rand_score(rows_ref, lvl.row_labels), 4),
-               round(adjusted_rand_score(cols_ref, lvl.col_labels), 4))
+        ari = (
+            round(adjusted_rand_score(rows_ref, lvl.row_labels), 4),
+            round(adjusted_rand_score(cols_ref, lvl.col_labels), 4),
+        )
         iters_ref = legacy_iters[k] if case.solver == "fasta" and k < len(legacy_iters) else None
         report.add(
-            case=case.name, check="solver", gamma=lvl.gamma, shape=lvl.U_compressed.shape,
-            clusters=(lvl.n_row_clusters, lvl.n_col_clusters), legacy_clusters=(len(set(rows_ref)), len(set(cols_ref))),
-            same_clusters=same_clusters, ari=ari, iters=(iters_ref, lvl.n_iter), identical=identical,
+            case=case.name,
+            check="solver",
+            gamma=lvl.gamma,
+            shape=lvl.U_compressed.shape,
+            clusters=(lvl.n_row_clusters, lvl.n_col_clusters),
+            legacy_clusters=(len(set(rows_ref)), len(set(cols_ref))),
+            same_clusters=same_clusters,
+            ari=ari,
+            iters=(iters_ref, lvl.n_iter),
+            identical=identical,
             max_rel_U_diff=rel_diff,
         )
         if exact:
@@ -237,20 +270,38 @@ def check_solver(legacy_dir: Path, legacy, case: Case, report: Report, exact: bo
 def check_pipeline(legacy_dir: Path, case: Case, report: Report, exact: bool, workdir: Path) -> None:
     csv = REPO / "data" / case.csv
     common = [
-        "--gamma", ",".join(str(g) for g in case.gammas), "--row_knn", str(case.row_knn),
-        "--col_knn", str(case.col_knn), "--tol", str(case.tol), "--max_iter", str(case.max_iter),
-        "--nthreads", str(case.nthreads), "--data", str(csv), "--verbose", "0",
+        "--gamma",
+        ",".join(str(g) for g in case.gammas),
+        "--row_knn",
+        str(case.row_knn),
+        "--col_knn",
+        str(case.col_knn),
+        "--tol",
+        str(case.tol),
+        "--max_iter",
+        str(case.max_iter),
+        "--nthreads",
+        str(case.nthreads),
+        "--data",
+        str(csv),
+        "--verbose",
+        "0",
     ]
     env = dict(os.environ, TMPDIR=str(workdir))  # cvxclustr.py leaves its temp files behind
     legacy_json, new_json = workdir / "legacy.json", workdir / "new.json"
     start = time.perf_counter()
     script = legacy_dir / ("exact" if exact else "src") / "cvxclustr.py"
-    subprocess.run([sys.executable, str(script), *common, "--output", str(legacy_json)],
-                   check=True, env=env, capture_output=True)
+    subprocess.run(
+        [sys.executable, str(script), *common, "--output", str(legacy_json)], check=True, env=env, capture_output=True
+    )
     legacy_time = time.perf_counter() - start
     start = time.perf_counter()
-    subprocess.run([sys.executable, "-m", "cvxbiclustr", *common, "--output", str(new_json)],
-                   check=True, env=env, capture_output=True)
+    subprocess.run(
+        [sys.executable, "-m", "cvxbiclustr", *common, "--output", str(new_json)],
+        check=True,
+        env=env,
+        capture_output=True,
+    )
     new_time = time.perf_counter() - start
 
     ref, new = json.loads(legacy_json.read_text()), json.loads(new_json.read_text())
@@ -265,9 +316,16 @@ def check_pipeline(legacy_dir: Path, case: Case, report: Report, exact: bool, wo
     for key in ref:
         if key.startswith("matrix") and key != "matrix0":
             worst = max(worst, float(np.max(np.abs(np.array(ref[key]) - np.array(new[key])))))
-    report.add(case=case.name, check="pipeline", trees_equal=trees_equal, names_equal=names_equal,
-               data_equal=data_equal, max_rel_heatmap_diff=worst / scale,
-               legacy_s=round(legacy_time, 2), new_s=round(new_time, 2))
+    report.add(
+        case=case.name,
+        check="pipeline",
+        trees_equal=trees_equal,
+        names_equal=names_equal,
+        data_equal=data_equal,
+        max_rel_heatmap_diff=worst / scale,
+        legacy_s=round(legacy_time, 2),
+        new_s=round(new_time, 2),
+    )
     if not (names_equal and data_equal):
         report.fail(f"{case.name}: pipeline inputs differ (names={names_equal}, data={data_equal})")
     elif exact and not (trees_equal and worst == 0.0):
