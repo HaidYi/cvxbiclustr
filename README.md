@@ -51,7 +51,7 @@ pip install ".[plot]"
 **Ubuntu / Debian**
 
 ```bash
-sudo apt install build-essential cmake libopenblas-dev
+sudo apt install build-essential cmake libopenblas-openmp-dev
 pip install ".[plot]"
 ```
 
