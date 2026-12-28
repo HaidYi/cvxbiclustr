@@ -9,9 +9,11 @@
 
 FROM python:3.12-slim
 
-# Compiler, CMake and OpenBLAS (OpenMP comes with GCC as libgomp).
+# Compiler, CMake and OpenBLAS (OpenMP comes with GCC as libgomp). The OpenMP build of OpenBLAS
+# is needed for results that do not depend on the number of cores: the solver keeps its BLAS
+# calls single-threaded through OpenMP, which the default pthreads build ignores.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends build-essential cmake libopenblas-dev \
+ && apt-get install -y --no-install-recommends build-essential cmake libopenblas-openmp-dev \
  && rm -rf /var/lib/apt/lists/*
 
 COPY . /src/cvxbiclustr
