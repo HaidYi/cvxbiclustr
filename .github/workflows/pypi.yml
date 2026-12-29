@@ -41,10 +41,21 @@ jobs:
       # build also runs on older systems. CMake finds it through CONDA_PREFIX.
       - name: Install the OpenMP runtime (macOS)
         if: runner.os == 'macOS'
+        timeout-minutes: 10
+        # Homebrew has no micromamba binary for Intel Macs (it compiles for over an hour),
+        # so take the official one.
         run: |
-          brew install micromamba
-          micromamba create -y -p "$RUNNER_TEMP/openmp" -c conda-forge llvm-openmp
+          case "$(uname -m)" in
+            arm64) platform=osx-arm64 ;;
+            x86_64) platform=osx-64 ;;
+          esac
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/micromamba" \
+            "https://github.com/mamba-org/micromamba-releases/releases/download/${MICROMAMBA_VERSION}/micromamba-${platform}"
+          chmod +x "$RUNNER_TEMP/micromamba"
+          "$RUNNER_TEMP/micromamba" create -y -p "$RUNNER_TEMP/openmp" -c conda-forge llvm-openmp
           echo "CONDA_PREFIX=$RUNNER_TEMP/openmp" >> "$GITHUB_ENV"
+        env:
+          MICROMAMBA_VERSION: 2.10.0-0
       - name: Build and test wheels
         uses: pypa/cibuildwheel@v4.4.0
       - uses: actions/upload-artifact@v7
