@@ -1,0 +1,81 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pre-commit
+      - name: Run the pre-commit hooks on all files
+        run: pre-commit run --all-files --show-diff-on-failure
+        env:
+          # Guards local commits only; it would always fail for pushes to main.
+          SKIP: no-commit-to-branch
+
+  python:
+    name: Python ${{ matrix.python }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Supported releases, see https://devguide.python.org/versions/
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13"]
+        # macOS runners are scarce: one job checks the Homebrew / AppleClang build.
+        include:
+          - os: macos-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install OpenBLAS (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libopenblas-openmp-dev
+      - name: Install OpenBLAS and OpenMP (macOS)
+        if: runner.os == 'macOS'
+        run: brew install openblas libomp
+      - name: Build and install the package
+        run: python -m pip install ".[test]"
+      - name: Show the build configuration
+        run: python -c "import cvxbiclustr; print(cvxbiclustr.build_info())"
+      - run: python -m pytest -v
+
+  cpp:
+    name: C++ unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install OpenBLAS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libopenblas-openmp-dev
+      - name: Build with warnings as errors
+        run: |
+          cmake -S . -B build -DCVXBICLUSTR_BUILD_TESTS=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure

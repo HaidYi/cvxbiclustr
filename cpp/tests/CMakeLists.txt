@@ -1,0 +1,4 @@
+add_executable(cvxbiclustr_tests test_core.cpp)
+target_link_libraries(cvxbiclustr_tests PRIVATE cvxbiclustr::core)
+set_target_properties(cvxbiclustr_tests PROPERTIES CXX_EXTENSIONS OFF)
+add_test(NAME cvxbiclustr_tests COMMAND cvxbiclustr_tests)

@@ -1,7 +1,9 @@
 #!/bin/bash
 
-BIN_PROGRAM=/nas/longleaf/home/haidyi/proj/cvxclustr/cvxclustr.py
-data_path=/nas/longleaf/home/haidyi/proj/cvxclustr/data
+# Requires the cvxbiclustr package (pip install .); its CLI replaces cvxclustr.py.
+BIN_PROGRAM=cvxbiclustr
+data_path=$(cd "$(dirname "$0")/../data" && pwd)
+out_path=${OUT_DIR:-${TMPDIR:-/tmp}}
 nrun=5
 
 # w/ compression
@@ -15,14 +17,14 @@ do
     --row_knn 3 \
     --tol 0.0001 \
     --max_iter 10000 \
-    --output ${data_path}/result.json \
-    --data ${data_path}/dataset/lung500.csv \
+    --output ${out_path}/result.json \
+    --data ${data_path}/lung500.csv \
     --verbose 1
 done
 
 # w/o compression
 gamma_list=("1" "10" "100" "1000")
-  
+
 for i in $(seq 1 $nrun)
 do
   echo "non-compressed: $i"
@@ -34,8 +36,8 @@ do
       --row_knn 3 \
       --tol 0.0001 \
       --max_iter 10000 \
-      --output ${data_path}/result.json \
-      --data ${data_path}/dataset/lung500.csv \
+      --output ${out_path}/result.json \
+      --data ${data_path}/lung500.csv \
       --verbose 1
   done
 done
