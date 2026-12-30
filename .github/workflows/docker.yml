@@ -1,0 +1,108 @@
+name: Build and Publish Docker Image
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git tag or branch to build (e.g. v0.4.0 or main)
+        required: true
+        default: main
+      push_image:
+        description: Push image to GHCR
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  PUSH: ${{ github.event_name == 'release' || inputs.push_image }}
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Resolve git ref and image tag
+        id: version
+        run: |
+          tag="$REF"
+          if [[ "$tag" =~ ^v[0-9] ]]; then tag="${tag#v}"; fi
+          tag="$(printf '%s' "$tag" | tr -c 'A-Za-z0-9_.-' '-')"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Building ref=${REF} as image tag ${tag}"
+        env:
+          REF: ${{ github.event.release.tag_name || inputs.ref }}
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.ref }}
+
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - uses: docker/setup-buildx-action@v4
+
+      # The metadata action also lowercases the repository name, as ghcr.io requires.
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=${{ steps.version.outputs.tag }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+
+      - name: Build the linux/amd64 image for the smoke test
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: cvxbiclustr:smoke
+
+      - name: Smoke test
+        run: |
+          mkdir output
+          docker run --rm -v "$PWD/output:/output" cvxbiclustr:smoke
+          test -s output/president.json
+          docker run --rm cvxbiclustr:smoke cvxbiclustr --help > /dev/null
+
+      - name: Check that the release tag matches the package version
+        if: github.event_name == 'release'
+        run: |
+          installed="$(docker run --rm cvxbiclustr:smoke python -c 'import cvxbiclustr; print(cvxbiclustr.__version__)')"
+          echo "Installed version: ${installed}, release tag: ${TAG}"
+          test "${installed}" = "${TAG}"
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+
+      - name: Log in to GitHub Container Registry
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the multi-platform image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Show the published image
+        if: env.PUSH == 'true'
+        run: docker buildx imagetools inspect "$IMAGE"
+        env:
+          IMAGE: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
