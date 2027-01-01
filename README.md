@@ -22,18 +22,45 @@ plotting.clustermap(path, level=level)              # heatmap + row/column dendr
 ```
 
 <p align="center">
-<img src="docs/images/president_clustermap.png" alt="Biclustered heatmap of the president data with row and column dendrograms" width="760" />
+<img src="https://raw.githubusercontent.com/HaidYi/cvxbiclustr/main/docs/images/president_clustermap.png" alt="Biclustered heatmap of the president data with row and column dendrograms" width="760" />
 </p>
 
 ---
 
 ## Installation
 
-You need a C++17 compiler, **OpenBLAS** and an **OpenMP** runtime; CMake and pybind11 are
-fetched automatically by `pip`. Pick one way to get the native dependencies, then install
-the package from the repository root.
+```bash
+pip install "cvxbiclustr[plot]"
+```
 
-**conda (recommended, Linux and macOS)**
+This installs a prebuilt wheel that already contains the BLAS and OpenMP libraries, so no
+compiler is needed. Wheels are available for Python 3.9 to 3.15 on Linux (x86_64 and arm64,
+glibc 2.28 or newer) and macOS 14 or newer (Apple silicon and Intel). The `[plot]` extra
+installs matplotlib for the plotting functions.
+
+There is also a **Docker** image for x86_64 and arm64:
+
+```bash
+docker run --rm -v "$PWD/output:/output" ghcr.io/haidyi/cvxbiclustr      # example, writes output/president.json
+docker run --rm -it ghcr.io/haidyi/cvxbiclustr python                    # interactive session
+```
+
+Check the installation:
+
+```python
+>>> import cvxbiclustr
+>>> cvxbiclustr.build_info()
+{'version': '0.4.0', 'blas': 'OpenBLAS', 'openmp': True, 'max_threads': 11, 'legacy_rng': False, 'compiler': '...'}
+```
+
+### Building from source
+
+On other platforms, or to link against your own BLAS, build the package from a clone of the
+repository. You need a C++17 compiler, **OpenBLAS** and an **OpenMP** runtime; CMake and
+pybind11 are fetched automatically by `pip`. Pick one way to get the native dependencies,
+then install the package from the repository root.
+
+**conda (Linux and macOS)**
 
 ```bash
 conda create -n cvxbiclustr -c conda-forge python=3.11 "libopenblas=*=*openmp*" openblas llvm-openmp
@@ -62,23 +89,14 @@ docker build -t cvxbiclustr -f docker/Dockerfile .
 docker run --rm -v "$PWD/output:/output" cvxbiclustr      # writes output/president.json
 ```
 
-Check the build:
-
-```python
->>> import cvxbiclustr
->>> cvxbiclustr.build_info()
-{'version': '0.4.0', 'blas': 'OpenBLAS', 'openmp': True, 'max_threads': 11, 'legacy_rng': False, 'compiler': '...'}
-```
-
-The `[plot]` extra installs matplotlib for the plotting functions. Without OpenBLAS the
-build falls back to Apple Accelerate (macOS) or any CBLAS found by CMake (choose with
-`pip install . -Ccmake.define.CVXBICLUSTR_BLAS=Generic`); without OpenMP it builds a
-single-threaded version.
+Without OpenBLAS the build falls back to Apple Accelerate (macOS) or any CBLAS found by
+CMake (choose with `pip install . -Ccmake.define.CVXBICLUSTR_BLAS=Generic`); without OpenMP
+it builds a single-threaded version.
 
 ## Documentation
 
-* **[Tutorial](docs/tutorial.md)** — the model, the API, weights, trees, plots and the CLI,
-  step by step on real data.
+* **[Tutorial](https://github.com/HaidYi/cvxbiclustr/blob/main/docs/tutorial.md)** —
+  the model, the API, weights, trees, plots and the CLI, step by step on real data.
 * API reference — every public function and class has a NumPy-style docstring
   (`help(cvxbiclustr.bicluster)`).
 
@@ -147,7 +165,7 @@ cmake -S . -B build && cmake --build build && cmake --install build --prefix <pr
   component numbering.
 * **Same results.** With the regression-test build the new code reproduces 0.3 **bit for
   bit** on all example data sets (weights, every solution, clusterings, iteration counts
-  and the JSON output); see [tools/legacy_check](tools/legacy_check/README.md).
+  and the JSON output); see [tools/legacy_check](https://github.com/HaidYi/cvxbiclustr/blob/main/tools/legacy_check/README.md).
 * **Reproducibility**: FASTA's random step-size probe now uses a seeded `std::mt19937`
   (identical on every platform) instead of the C library `rand()`, and results no longer
   depend on the number of threads.

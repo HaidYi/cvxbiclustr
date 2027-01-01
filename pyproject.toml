@@ -62,6 +62,7 @@ select = ["E4", "E7", "E9", "F", "W", "I", "B"]
 
 # Self-contained wheels for PyPI (.github/workflows/pypi.yml): BLAS and the OpenMP runtime
 # are copied into the wheel, so `pip install cvxbiclustr` needs no compiler or system library.
+# Their licenses are in tools/wheels; update them when the set of bundled libraries changes.
 [tool.cibuildwheel]
 skip = ["*-musllinux_*", "cp3??t-*"]
 test-extras = ["test"]
@@ -71,9 +72,9 @@ test-command = "pytest {project}/tests"
 manylinux-x86_64-image = "manylinux_2_28"
 manylinux-aarch64-image = "manylinux_2_28"
 before-all = "dnf install -y openblas-devel"
-config-settings = { "cmake.define.CVXBICLUSTR_BLAS" = "OpenBLAS" }
+config-settings = { "cmake.define.CVXBICLUSTR_BLAS" = "OpenBLAS", "wheel.license-files" = "LICENSE;tools/wheels/LICENSES-linux.txt" }
 
 [tool.cibuildwheel.macos]
 # Accelerate's current CBLAS interface needs macOS 13.3; wheel tags only allow whole versions.
 environment = { MACOSX_DEPLOYMENT_TARGET = "14.0" }
-config-settings = { "cmake.define.CVXBICLUSTR_BLAS" = "Accelerate" }
+config-settings = { "cmake.define.CVXBICLUSTR_BLAS" = "Accelerate", "wheel.license-files" = "LICENSE;tools/wheels/LICENSES-macos.txt" }
